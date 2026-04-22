@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة تبادل الكتب الدراسية</title>
+
+    <style>
+        body {
+            font-family: Tahoma, Arial;
+            margin: 0;
+            background: linear-gradient(135deg, #f0f4f8, #e0f2f1);
+        }
+
+        header {
+            background: #4db6ac;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            font-size: 24px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin: 20px auto;
+        }
+
+        .form {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            background: #4db6ac;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #26a69a;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        .books {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .book {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .book img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .book h3 {
+            color: #00796b;
+        }
+
+        /* modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal img {
+            max-width: 80%;
+            border-radius: 10px;
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 40px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    📚 منصة تبادل الكتب الدراسية
+</header>
+
+<div class="container">
+
+    <!-- إضافة كتاب -->
+    <div class="form">
+        <input id="title" placeholder="اسم الكتاب">
+        <input id="subject" placeholder="المادة">
+        <input id="price" placeholder="السعر (اختياري)">
+        <input id="phone" placeholder="رقم التواصل">
+        <input id="location" placeholder="مكان البائع">
+        <input type="file" id="image">
+        <button onclick="addBook()">إضافة الكتاب</button>
+    </div>
+
+    <!-- البحث -->
+    <input class="search-box" id="search" placeholder="🔍 ابحث عن كتاب...">
+
+    <!-- الكتب -->
+    <div class="books" id="booksContainer"></div>
+</div>
+
+<!-- modal -->
+<div class="modal" id="modal">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <img id="modalImg">
+</div>
+
+<script>
+let books = JSON.parse(localStorage.getItem("books")) || [];
+
+/* تشغيل البحث */
+document.getElementById("search").addEventListener("input", searchBooks);
+
+function addBook() {
+    let title = document.getElementById("title").value.trim();
+    let subject = document.getElementById("subject").value.trim();
+    let price = document.getElementById("price").value.trim();
+    let phone = document.getElementById("phone").value.trim();
+    let location = document.getElementById("location").value.trim();
+    let imageFile = document.getElementById("image").files[0];
+
+    if (!title || !subject || !phone || !location) {
+        alert("يرجى تعبئة البيانات الأساسية");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function () {
+        let book = {
+            title,
+            subject,
+            price: price || "للتبادل",
+            phone,
+            location,
+            image: reader.result || ""
+        };
+
+        books.push(book);
+        localStorage.setItem("books", JSON.stringify(books));
+        displayBooks();
+        clearForm();
+    };
+
+    if (imageFile) {
+        reader.readAsDataURL(imageFile);
+    } else {
+        reader.onload();
+    }
+}
+
+function displayBooks(data = books) {
+    let container = document.getElementById("booksContainer");
+    container.innerHTML = "";
+
+    data.forEach(book => {
+        container.innerHTML += `
+            <div class="book">
+                <img src="${book.image}" onclick="openModal('${book.image}')">
+                <h3>${book.title}</h3>
+                <p>📖 ${book.subject}</p>
+                <p>💰 ${book.price}</p>
+                <p>📞 ${book.phone}</p>
+                <p>📍 ${book.location}</p>
+            </div>
+        `;
+    });
+}
+
+function searchBooks() {
+    let q = document.getElementById("search").value.toLowerCase();
+
+    let filtered = books.filter(b =>
+        (b.title || "").toLowerCase().includes(q) ||
+        (b.subject || "").toLowerCase().includes(q) ||
+        (b.location || "").toLowerCase().includes(q)
+    );
+
+    displayBooks(filtered);
+}
+
+function clearForm() {
+    document.getElementById("title").value = "";
+    document.getElementById("subject").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("location").value = "";
+    document.getElementById("image").value = "";
+}
+
+/* modal image */
+function openModal(src) {
+    document.getElementById("modal").style.display = "flex";
+    document.getElementById("modalImg").src = src;
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+window.onclick = function(e) {
+    if (e.target.id === "modal") {
+        closeModal();
+    }
+};
+
+displayBooks();
+</script>
+
+</body>
+</html>
